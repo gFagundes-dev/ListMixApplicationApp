@@ -1,0 +1,260 @@
+package br.com.listmix.listmixapplicationapp.order.presentation.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import br.com.listmix.listmixapplicationapp.core.presentation.components.buttonActions.ButtonMoreOptionsDropdown
+import br.com.listmix.listmixapplicationapp.core.presentation.components.buttonActions.DropdownOption
+import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixColors
+import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixDimension
+import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixTypography
+import br.com.listmix.listmixapplicationapp.core.utils.formatLocalDate
+import br.com.listmix.listmixapplicationapp.core.utils.formatLocalTime
+import br.com.listmix.listmixapplicationapp.order.data.OrderInfo
+
+@Composable
+fun OrderCardItems(
+    orderInfo: OrderInfo,
+    productCount: Int = 0,
+    itemCount: Int = 0,
+    onActivateOrder: () -> Unit,
+    onDeleteOrder: () -> Unit,
+    onViewOrder: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (orderInfo.isActive) {
+                    Modifier.border(
+                        2.dp,
+                        ListMixColors.primary,
+                        RoundedCornerShape(8.dp)
+                    )
+                } else Modifier
+            ),
+        colors = CardDefaults.cardColors(containerColor = ListMixColors.white),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(ListMixDimension.space16),
+            verticalArrangement = Arrangement.spacedBy(ListMixDimension.verticalSpacingMedium)
+        ) {
+            // Cabeçalho: Nome + Status + Menu
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(ListMixDimension.space12)
+                ) {
+                    Text(
+                        text = "Pedido: ${orderInfo.id}",
+                        style = ListMixTypography.headlineSmall,
+                        color = ListMixColors.black
+                    )
+
+                    Text(
+                        text = "Data de pedido: ${formatLocalDate(orderInfo.createdDate)}",
+                        style = ListMixTypography.bodyMedium,
+                        color = ListMixColors.textSecondary
+                    )
+
+                    Text(
+                        text = "Horário: ${formatLocalTime(orderInfo.createdTime)}",
+                        style = ListMixTypography.bodyMedium,
+                        color = ListMixColors.textSecondary
+                    )
+                }
+
+                ButtonMoreOptionsDropdown(
+                    options = listOf(
+                        DropdownOption(
+                            text = "Visualizar Pedido",
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Visibility,
+                                    contentDescription = null,
+                                    tint = ListMixColors.syncGray
+                                )
+                            },
+                            onClick = onViewOrder
+                        ),
+                        DropdownOption(
+                            text = "Excluir",
+                            icon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Delete,
+                                    contentDescription = null,
+                                    tint = ListMixColors.actionRed
+                                )
+                            },
+                            onClick = onDeleteOrder
+                        )
+                    )
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Status
+                if (orderInfo.isActive) {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = ListMixColors.primary.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(ListMixDimension.space20)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Ativo",
+                            style = ListMixTypography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color =  ListMixColors.primary
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .background(
+                                color = ListMixColors.error.copy(alpha = 0.2f),
+                                shape = RoundedCornerShape(ListMixDimension.space20)
+                            )
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "Inativo",
+                            style = ListMixTypography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ListMixColors.error
+                        )
+                    }
+                }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(ListMixDimension.verticalSpacingSmall),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "$productCount item"
+                                + " • "
+                                + (if (itemCount == 1) "1 produto" else "$itemCount produtos"),
+                        style = ListMixTypography.bodyMedium,
+                        color = if (orderInfo.isActive) ListMixColors.primary else ListMixColors.textSecondary,
+                    )
+
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ListMixColors.syncGray.copy(alpha = 0.1f))
+        ) {
+            // Botões de ação
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(ListMixDimension.space16),
+                horizontalArrangement = Arrangement.spacedBy(ListMixDimension.space8)
+            ) {
+                if (orderInfo.isActive) {
+                    // Carrinho Ativo - Botões "Continue comprando" e "Gerar venda"
+//                    Button(
+//                        onClick = {},
+//                        modifier = Modifier.weight(1f),
+//                        colors = ButtonDefaults.buttonColors(
+//                            containerColor = ListMixColors.greenD
+//                        ),
+//                        shape = RoundedCornerShape(8.dp)
+//                    ) {
+//                        Text(
+//                            text = "Finalizar Pedido",
+//                            style = ListMixTypography.bodyMedium,
+//                            color = ListMixColors.white
+//                        )
+//                    }
+
+                    Button(
+                        onClick = {},
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (productCount > 0) ListMixColors.greenD else Color.LightGray
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        enabled = productCount > 0
+                    ) {
+                        Text(
+                            //text = "Enviar PDF",
+                            text = "Finalizar pedido",
+                            style = ListMixTypography.bodyMedium,
+                            color = if (productCount > 0) ListMixColors.white else ListMixColors.textPrimary
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onActivateOrder,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ListMixColors.primary
+                        ),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Ativar pedido",
+                            style = ListMixTypography.bodyMedium,
+                            color = ListMixColors.white
+                        )
+                    }
+
+//                    Button(
+//                        onClick = { /* Não faz nada quando inativo */ },
+//                        modifier = Modifier.weight(1f),
+//                        colors = ButtonDefaults.buttonColors(
+//                            containerColor = Color.LightGray
+//                        ),
+//                        shape = RoundedCornerShape(8.dp),
+//                        enabled = false
+//                    ) {
+//                        Text(
+//                            text = "Finalizar pedido",
+//                            style = ListMixTypography.bodyMedium
+//                        )
+//                    }
+                }
+            }
+        }
+    }
+}
