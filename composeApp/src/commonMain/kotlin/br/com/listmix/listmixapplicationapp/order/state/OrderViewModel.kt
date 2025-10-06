@@ -2,12 +2,15 @@ package br.com.listmix.listmixapplicationapp.order.state
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.listmix.listmixapplicationapp.core.pdf.createPDFGenerator
 import br.com.listmix.listmixapplicationapp.order.data.DetailsOrderUiState
 import br.com.listmix.listmixapplicationapp.order.data.OrderInfo
 import br.com.listmix.listmixapplicationapp.order.data.OrderUiState
 import br.com.listmix.listmixapplicationapp.order.data.ProductItemOrder
+import br.com.listmix.listmixapplicationapp.order.pdf.service.OrderPDFService
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
 import br.com.listmix.listmixapplicationapp.products.enums.WeightType
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,8 +19,11 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 class OrderViewModel : ViewModel(), KoinComponent {
+
+    private val orderPDFService: OrderPDFService by inject()
 
     // --- ESTADO PARA A TELA DE LISTA DE PEDIDOS ---
     private val _uiState = MutableStateFlow(OrderUiState())
@@ -196,4 +202,30 @@ class OrderViewModel : ViewModel(), KoinComponent {
     fun getAllOrdersWithProducts(): Map<Int, List<ProductItemOrder>> {
         return orderProducts.mapValues { it.value.toList() }
     }
+
+
+    // --- Gerando o PDF ---
+    fun generateAndShowPDF(orderId: Int) {
+        viewModelScope.launch {
+            try {
+                // 1. Preparar dados
+                val pdfData = orderPDFService.prepareOrderDataForPDF(orderId).getOrThrow()
+
+                // 2. Gerar PDF
+                val pdfGenerator = createPDFGenerator()
+                val result = pdfGenerator.generateAndShowOrderPDF(pdfData)
+
+                result.onSuccess { message ->
+                    // Mostrar toast/snackbar de sucesso
+                    Logger.i { message }
+                }.onFailure { error ->
+                    // Mostrar erro ao usuário
+                    Logger.e { "Erro ao gerar PDF: ${error.message}" }
+                }
+            } catch (e: Exception) {
+                Logger.e(e) { "Erro ao gerar PDF" }
+            }
+        }
+    }
+
 }

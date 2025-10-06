@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,7 +44,8 @@ fun OrderCardItems(
     itemCount: Int = 0,
     onActivateOrder: () -> Unit,
     onDeleteOrder: () -> Unit,
-    onViewOrder: () -> Unit
+    onViewOrder: () -> Unit,
+    onSendPDF: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -75,11 +79,32 @@ fun OrderCardItems(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(ListMixDimension.space12)
                 ) {
-                    Text(
-                        text = "Pedido: ${orderInfo.id}",
-                        style = ListMixTypography.headlineSmall,
-                        color = ListMixColors.black
-                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(ListMixDimension.space8),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp) // tamanho do círculo
+                                .background(color = Color.LightGray, shape = CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+
+                            Icon(
+                                imageVector = Icons.Outlined.ReceiptLong,
+                                contentDescription = null,
+                                modifier = Modifier.size(ListMixDimension.iconSize)
+                            )
+                        }
+
+                        Text(
+                            text = "Pedido: ${orderInfo.id}",
+                            style = ListMixTypography.headlineSmall,
+                            color = ListMixColors.black
+                        )
+                    }
 
                     Text(
                         text = "Data de pedido: ${formatLocalDate(orderInfo.createdDate)}",
@@ -191,22 +216,7 @@ fun OrderCardItems(
                 horizontalArrangement = Arrangement.spacedBy(ListMixDimension.space8)
             ) {
                 if (orderInfo.isActive) {
-                    // Carrinho Ativo - Botões "Continue comprando" e "Gerar venda"
-//                    Button(
-//                        onClick = {},
-//                        modifier = Modifier.weight(1f),
-//                        colors = ButtonDefaults.buttonColors(
-//                            containerColor = ListMixColors.greenD
-//                        ),
-//                        shape = RoundedCornerShape(8.dp)
-//                    ) {
-//                        Text(
-//                            text = "Finalizar Pedido",
-//                            style = ListMixTypography.bodyMedium,
-//                            color = ListMixColors.white
-//                        )
-//                    }
-
+                    // Carrinho Ativo - Botões "Continue comprando" e "Envia PDF"
                     Button(
                         onClick = {},
                         modifier = Modifier.weight(1f),
@@ -217,12 +227,29 @@ fun OrderCardItems(
                         enabled = productCount > 0
                     ) {
                         Text(
-                            //text = "Enviar PDF",
                             text = "Finalizar pedido",
                             style = ListMixTypography.bodyMedium,
                             color = if (productCount > 0) ListMixColors.white else ListMixColors.textPrimary
                         )
                     }
+
+                    Button(
+                        onClick = onSendPDF,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (productCount > 0) ListMixColors.grayDark else Color.LightGray
+                        ),
+                        shape = RoundedCornerShape(8.dp),
+                        enabled = productCount > 0
+                    ) {
+                        Text(
+                            text = "Enviar PDF",
+                            style = ListMixTypography.bodyMedium,
+                            color =  if (productCount > 0) ListMixColors.white else ListMixColors.textPrimary
+                        )
+                    }
+
+
                 } else {
                     Button(
                         onClick = onActivateOrder,

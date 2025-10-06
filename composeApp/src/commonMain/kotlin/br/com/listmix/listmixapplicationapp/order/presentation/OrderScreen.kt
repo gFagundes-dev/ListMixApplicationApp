@@ -154,6 +154,9 @@ fun OrderScreen(
                         onDeleteOrder = { orderViewModel.deleteOrder(order.id) },
                         onViewOrder = { 
                             navController.navigate(DestinationRoute.DetailsOrderItens(orderId = order.id))
+                        },
+                        onSendPDF = {
+                            orderViewModel.generateAndShowPDF(order.id)
                         }
                     )
                 }
