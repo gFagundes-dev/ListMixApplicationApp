@@ -23,6 +23,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,7 +51,8 @@ fun OrderCardItems(
     onActivateOrder: () -> Unit,
     onDeleteOrder: () -> Unit,
     onViewOrder: () -> Unit,
-    onSendPDF: () -> Unit
+    onSendPDF: () -> Unit,
+    onFinalizeOrder: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -100,8 +107,8 @@ fun OrderCardItems(
                         }
 
                         Text(
-                            text = "Pedido: ${orderInfo.id}",
-                            style = ListMixTypography.headlineSmall,
+                            text = "Núm.pedido: ${orderInfo.id}",
+                            style = ListMixTypography.titleLarge,
                             color = ListMixColors.black
                         )
                     }
@@ -157,7 +164,7 @@ fun OrderCardItems(
                     Box(
                         modifier = Modifier
                             .background(
-                                color = ListMixColors.primary.copy(alpha = 0.2f),
+                                color = ListMixColors.greenD.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(ListMixDimension.space20)
                             )
                             .padding(horizontal = 12.dp, vertical = 4.dp)
@@ -166,7 +173,7 @@ fun OrderCardItems(
                             text = "Ativo",
                             style = ListMixTypography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
-                            color =  ListMixColors.primary
+                            color =  ListMixColors.greenD
                         )
                     }
                 } else {
@@ -215,10 +222,54 @@ fun OrderCardItems(
                     .padding(ListMixDimension.space16),
                 horizontalArrangement = Arrangement.spacedBy(ListMixDimension.space8)
             ) {
+                var showFinalizeOrderDialog by remember { mutableStateOf(false) }
+                //var showFinalizeDialog by remember { mutableStateOf(false) }
+
+                if (showFinalizeOrderDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showFinalizeOrderDialog = false },
+                        title = {
+                            Text(
+                                text = "Finalizar Pedido",
+                                style = ListMixTypography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = "Deseja finalizar este pedido? Ele será movido para a lista de pedidos enviados.",
+                                style = ListMixTypography.bodyMedium
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    onFinalizeOrder()
+                                    showFinalizeOrderDialog = false
+                                }
+                            ) {
+                                Text(
+                                    text = "Confirmar",
+                                    color = ListMixColors.primary
+                                )
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showFinalizeOrderDialog = false }) {
+                                Text(
+                                    text = "Cancelar",
+                                    color = ListMixColors.error
+                                )
+                            }
+                        }
+                    )
+                }
+
+
                 if (orderInfo.isActive) {
-                    // Carrinho Ativo - Botões "Continue comprando" e "Envia PDF"
+                    // Carrinho Ativo - Botões "Finalizar pedido" e "Envia PDF"
                     Button(
-                        onClick = {},
+                        onClick = { showFinalizeOrderDialog = true },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (productCount > 0) ListMixColors.greenD else Color.LightGray
@@ -265,21 +316,6 @@ fun OrderCardItems(
                             color = ListMixColors.white
                         )
                     }
-
-//                    Button(
-//                        onClick = { /* Não faz nada quando inativo */ },
-//                        modifier = Modifier.weight(1f),
-//                        colors = ButtonDefaults.buttonColors(
-//                            containerColor = Color.LightGray
-//                        ),
-//                        shape = RoundedCornerShape(8.dp),
-//                        enabled = false
-//                    ) {
-//                        Text(
-//                            text = "Finalizar pedido",
-//                            style = ListMixTypography.bodyMedium
-//                        )
-//                    }
                 }
             }
         }

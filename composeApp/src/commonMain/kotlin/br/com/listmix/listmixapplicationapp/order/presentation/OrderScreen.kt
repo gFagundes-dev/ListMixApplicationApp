@@ -150,13 +150,24 @@ fun OrderScreen(
                         orderInfo = order,
                         productCount = orderViewModel.getTotalProductsInOrder(order.id),
                         itemCount = orderViewModel.getTotalItemsInOrder(order.id),
-                        onActivateOrder = { orderViewModel.activateOrder(order.id) },
-                        onDeleteOrder = { orderViewModel.deleteOrder(order.id) },
-                        onViewOrder = { 
-                            navController.navigate(DestinationRoute.DetailsOrderItens(orderId = order.id))
+                        onActivateOrder = {
+                            orderViewModel.activateOrder(order.id)
+                        },
+                        onDeleteOrder = {
+                            orderViewModel.deleteOrder(order.id)
+                        },
+                        onViewOrder = {
+                            navController.navigate(
+                                DestinationRoute.DetailsOrderItens(
+                                    orderId = order.id
+                                )
+                            )
                         },
                         onSendPDF = {
                             orderViewModel.generateAndShowPDF(order.id)
+                        },
+                        onFinalizeOrder = {
+                            orderViewModel.finalizarPedido(order.id)
                         }
                     )
                 }

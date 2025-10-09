@@ -10,6 +10,7 @@ import br.com.listmix.listmixapplicationapp.order.data.ProductItemOrder
 import br.com.listmix.listmixapplicationapp.order.pdf.service.OrderPDFService
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
 import br.com.listmix.listmixapplicationapp.products.enums.WeightType
+import br.com.listmix.listmixapplicationapp.sendsOrder.data.SendOrder
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +33,10 @@ class OrderViewModel : ViewModel(), KoinComponent {
     // --- ESTADO PARA A TELA DE DETALHES DO PEDIDO ---
     private val _detailsUiState = MutableStateFlow(DetailsOrderUiState())
     val detailsUiState: StateFlow<DetailsOrderUiState> = _detailsUiState.asStateFlow()
+
+    // --- ESTADO PARA A TELA DE PEDIDOS FINALIZADOS ---
+    private val _finalizedOrders = MutableStateFlow<List<SendOrder>>(emptyList())
+    val finalizedOrders: StateFlow<List<SendOrder>> = _finalizedOrders.asStateFlow()
 
     // --- FONTE ÚNICA DA VERDADE PARA OS PRODUTOS DOS PEDIDOS ---
     private val orderProducts = mutableMapOf<Int, MutableList<ProductItemOrder>>()
@@ -199,10 +204,42 @@ class OrderViewModel : ViewModel(), KoinComponent {
         return orderProducts[orderId]?.toList() ?: emptyList()
     }
 
-    fun getAllOrdersWithProducts(): Map<Int, List<ProductItemOrder>> {
+        fun getAllOrdersWithProducts(): Map<Int, List<ProductItemOrder>> {
         return orderProducts.mapValues { it.value.toList() }
     }
 
+    // Função para finalizar um pedido
+    fun finalizarPedido(orderId: Int) {
+        val order = _uiState.value.orders.find { it.id == orderId } ?: return
+        val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+
+        // ← ADICIONE ISTO: capture os produtos ANTES de remover
+        val orderProductsList = getProductsInOrder(orderId)
+
+        // Criar o pedido finalizado
+        val finalizedOrder = SendOrder(
+            id = order.id,
+            date = now.date,
+            time = now.time,
+            productCount = getTotalProductsInOrder(orderId),
+            itemCount = getTotalItemsInOrder(orderId),
+            isFinalized = true,
+            products = orderProductsList  // ← PASSE OS PRODUTOS AQUI
+        )
+
+        // Adicionar à lista de pedidos finalizados
+        _finalizedOrders.value = _finalizedOrders.value + finalizedOrder
+
+        // Remover da lista de pedidos ativos
+        val updatedOrders = _uiState.value.orders.filter { it.id != orderId }
+        _uiState.value = _uiState.value.copy(
+            orders = updatedOrders,
+            activeOrder = if (_uiState.value.activeOrder?.id == orderId) null else _uiState.value.activeOrder
+        )
+
+        // Remover os produtos associados ao pedido
+        orderProducts.remove(orderId)
+    }
 
     // --- Gerando o PDF ---
     fun generateAndShowPDF(orderId: Int) {
