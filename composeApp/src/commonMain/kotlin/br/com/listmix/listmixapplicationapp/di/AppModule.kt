@@ -9,7 +9,11 @@ import br.com.listmix.listmixapplicationapp.settings.data.RepositorySettings
 import br.com.listmix.listmixapplicationapp.settings.state.SettingsViewModel
 import br.com.listmix.listmixapplicationapp.core.data.network.HttpClientFactory
 import br.com.listmix.listmixapplicationapp.core.data.network.ApiService
+import br.com.listmix.listmixapplicationapp.core.pdf.PDFGenerator
+import br.com.listmix.listmixapplicationapp.core.pdf.createPDFGenerator
+import br.com.listmix.listmixapplicationapp.order.pdf.service.OrderPDFService
 import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -30,6 +34,9 @@ val commonModule = module {
     single { RepositorySettings() }
     single { RepositoryProducts(get()) } // Agora recebe ApiService
     single { OrderViewModel() }
+
+    single { getPDFGenerator() }
+    singleOf(::OrderPDFService)
 }
 
 val viewModelModule = module {
@@ -38,4 +45,8 @@ val viewModelModule = module {
     viewModelOf(::ProductOrderViewModel)
     viewModelOf(::HomeViewModel)
     //viewModelOf(::OrderViewModel)
+}
+
+fun getPDFGenerator(): PDFGenerator {
+    return createPDFGenerator()
 }
