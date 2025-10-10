@@ -7,5 +7,6 @@ data class ProductUiState(
     val selectedCategory: String = "Todos",
     val categories: List<String> = listOf("Todos", "Fruta", "Legume", "Tubérculo"),
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val productsInCurrentOrder: Set<String> = emptySet() // ← ADICIONE ISTO
 )

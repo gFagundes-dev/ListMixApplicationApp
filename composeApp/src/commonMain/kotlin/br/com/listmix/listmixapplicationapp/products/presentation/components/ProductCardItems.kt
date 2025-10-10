@@ -19,12 +19,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixColors
+import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixDimension
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixTypography
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
 import co.touchlab.kermit.Logger
 import com.seiko.imageloader.rememberImagePainter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import listmixapplicationapp.composeapp.generated.resources.Res
+import listmixapplicationapp.composeapp.generated.resources.cart
+import org.jetbrains.compose.resources.painterResource
 
 /** Cache estático para rastrear imagens já carregadas
 
@@ -52,6 +56,7 @@ private object ImageLoadCache {
     fun markAsLoaded(url: String) {
         loadedImages.add(url)
     }
+
     fun isAlreadyLoaded(url: String): Boolean {
         return loadedImages.contains(url)
     }
@@ -61,6 +66,7 @@ private object ImageLoadCache {
 fun ProductCardItem(
     productData: ProductDataPresentation,
     onClickProductCard: () -> Unit,
+    isInCurrentOrder: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val logger = Logger.withTag("ProductCardItem")
@@ -76,96 +82,120 @@ fun ProductCardItem(
         mutableStateOf(!wasAlreadyLoaded && !productData.imageUrl.isNullOrBlank())
     }
 
-    Card(
-        onClick = onClickProductCard,
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(210.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, hoveredElevation = 4.dp),
-        shape = RoundedCornerShape(12.dp)
+            .padding(vertical = ListMixDimension.verticalSpacingSmall)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
+
+        Card(
+            onClick = onClickProductCard,
+            modifier = modifier
+                .fillMaxWidth()
+                .height(210.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+                hoveredElevation = 4.dp
+            ),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(12.dp)
             ) {
-                if (!productData.imageUrl.isNullOrBlank()) {
-                    val painter = rememberImagePainter(productData.imageUrl)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (!productData.imageUrl.isNullOrBlank()) {
+                        val painter = rememberImagePainter(productData.imageUrl)
 
-                    Image(
-                        painter = painter,
-                        contentDescription = productData.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
+                        Image(
+                            painter = painter,
+                            contentDescription = productData.name,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit
+                        )
 
-                    // Mostrar loading apenas se ainda estiver carregando
-                    if (isImageLoading) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(Color.LightGray.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
+                        // Mostrar loading apenas se ainda estiver carregando
+                        if (isImageLoading) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .background(Color.LightGray.copy(alpha = 0.3f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            }
 
-                        // Remove o loading após delay e marca como carregada
-                        LaunchedEffect(productData.imageUrl) {
-                            scope.launch {
-                                delay(500)
-                                isImageLoading = false
-                                productData.imageUrl?.let {
-                                    ImageLoadCache.markAsLoaded(it)
+                            // Remove o loading após delay e marca como carregada
+                            LaunchedEffect(productData.imageUrl) {
+                                scope.launch {
+                                    delay(500)
+                                    isImageLoading = false
+                                    productData.imageUrl?.let {
+                                        ImageLoadCache.markAsLoaded(it)
+                                    }
                                 }
                             }
                         }
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.NoPhotography,
+                            contentDescription = "Sem imagem disponível",
+                            tint = ListMixColors.white,
+                            modifier = Modifier.size(40.dp)
+                        )
                     }
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.NoPhotography,
-                        contentDescription = "Sem imagem disponível",
-                        tint = ListMixColors.white,
-                        modifier = Modifier.size(40.dp)
-                    )
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = productData.name,
+                    style = ListMixTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "PLU: ${productData.pluCode}",
+                    style = ListMixTypography.bodySmall,
+                    color = ListMixColors.syncGray
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = productData.category,
+                    style = ListMixTypography.bodyMedium
+                )
             }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = productData.name,
-                style = ListMixTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "PLU: ${productData.pluCode}",
-                style = ListMixTypography.bodySmall,
-                color = ListMixColors.syncGray
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = productData.category,
-                style = ListMixTypography.bodyMedium
+        if (isInCurrentOrder) {
+            Icon(
+                painter = painterResource(Res.drawable.cart),
+                contentDescription = "Produto adicionado à venda",
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .size(85.dp)
+                    .offset(x = (-24).dp, y = (-30).dp),
+                tint = Color.Unspecified
             )
         }
+
     }
 }

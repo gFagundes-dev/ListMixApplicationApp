@@ -61,7 +61,7 @@ fun ListMixNavHost(
             ProductsOrderScreen(
                 product = product,
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.navigate(DestinationRoute.Products)
                 }
             )
         }
