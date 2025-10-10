@@ -57,11 +57,11 @@ fun ListMixNavHost(
                 pluCode = route.productPluCode,
                 imageUrl = route.imageUrl
             )
-            
+
             ProductsOrderScreen(
                 product = product,
                 onBackClick = {
-                    navController.popBackStack()
+                    navController.navigate(DestinationRoute.Products)
                 }
             )
         }

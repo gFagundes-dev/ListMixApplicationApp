@@ -1,0 +1,21 @@
+*.iml
+.kotlin
+# Build e cache
+.gradle
+**/build/
+xcuserdata
+!src/**/build/
+local.properties
+.idea
+.DS_Store
+# Capturas e cache externo
+captures
+.externalNativeBuild
+.cxx
+# Xcode (para quem sincroniza com iOS ou multiplataforma)
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings

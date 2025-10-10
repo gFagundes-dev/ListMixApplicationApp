@@ -55,20 +55,12 @@ fun SettingsScreen(
 ) {
     val items = settingsViewModel.settingsItems.map { item ->
         when (item.title) {
-            "Perfil" -> item.copy(onClick = { /**/ })
-            "Segurança" -> item.copy(onClick = { /**/ })
+
+            "Layout de visualização" -> item.copy(onClick = { /* Já estamos em Settings */ })
+
+
             "Tela inicial" -> item.copy(onClick = {
                 navController.navigate(DestinationRoute.Home) {
-                    popUpTo(navController.graph.startDestinationId) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            })
-
-            "Pedidos" -> item.copy(onClick = {
-                navController.navigate(DestinationRoute.Order) {
                     popUpTo(navController.graph.startDestinationId) {
                         saveState = true
                     }
@@ -87,19 +79,42 @@ fun SettingsScreen(
                 }
             })
 
+            "Pedidos" -> item.copy(onClick = {
+                navController.navigate(DestinationRoute.Order) {
+                    popUpTo(navController.graph.startDestinationId) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            })
+
+            "Enviados" -> item.copy(onClick = {
+                navController.navigate(DestinationRoute.Sends_Order) {
+                    popUpTo(navController.graph.startDestinationId) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            })
+
             "Configuração" -> item.copy(onClick = { /* Já estamos em Settings */ })
+
             "Sobre" -> item.copy(onClick = { /**/ })
+
             "Suporte técnico" -> item.copy(onClick = { /**/ })
+
             else -> item.copy(onClick = { /**/ })
         }
     }
 
     // Agrupar itens por seções
     val myDataItems = items.filter {
-        it.title in listOf("Perfil", "Segurança")
+        it.title in listOf("Layout de visualização")
     }
     val menuAppItems = items.filter {
-        it.title in listOf("Tela inicial", "Pedidos", "Produtos", "Configuração")
+        it.title in listOf("Tela inicial", "Produtos", "Pedidos", "Enviados" ,"Configuração")
     }
     val supportItems = items.filter {
         it.title in listOf("Sobre", "Suporte técnico")
@@ -192,30 +207,6 @@ fun SettingsScreen(
                         items = supportItems
                     )
 
-                    Spacer(Modifier.height(ListMixDimension.space16))
-
-                    Button(
-                        onClick = { },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ListMixColors.actionRed
-                        )
-                    ){
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(ListMixDimension.space8)
-                        ) {
-                            Text(
-                                text = "Sair"
-                            )
-                            Icon(
-                                imageVector = Icons.Default.Logout,
-                                contentDescription = null,
-                                tint = ListMixColors.white
-                            )
-                        }
-                    }
                 }
             }
 

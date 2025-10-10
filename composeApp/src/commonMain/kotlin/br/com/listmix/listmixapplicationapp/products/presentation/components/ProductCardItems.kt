@@ -19,12 +19,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixColors
+import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixDimension
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixTypography
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
+import br.com.listmix.listmixapplicationapp.products.enums.ViewMode
 import co.touchlab.kermit.Logger
 import com.seiko.imageloader.rememberImagePainter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import listmixapplicationapp.composeapp.generated.resources.Res
+import listmixapplicationapp.composeapp.generated.resources.cart
+import org.jetbrains.compose.resources.painterResource
 
 /** Cache estático para rastrear imagens já carregadas
 
@@ -49,123 +54,308 @@ Fluxo:
 
 private object ImageLoadCache {
     private val loadedImages = mutableSetOf<String>()
+
     fun markAsLoaded(url: String) {
         loadedImages.add(url)
     }
+
     fun isAlreadyLoaded(url: String): Boolean {
         return loadedImages.contains(url)
     }
 }
 
+/**
+ * Componente principal que decide qual layout usar baseado no ViewMode
+ */
 @Composable
 fun ProductCardItem(
     productData: ProductDataPresentation,
     onClickProductCard: () -> Unit,
+    isInCurrentOrder: Boolean = false,
+    viewMode: ViewMode = ViewMode.GRID,
     modifier: Modifier = Modifier
 ) {
-    val logger = Logger.withTag("ProductCardItem")
-    val scope = rememberCoroutineScope()
+    when (viewMode) {
+        ViewMode.GRID -> ProductGridCard(
+            productData = productData,
+            onClickProductCard = onClickProductCard,
+            isInCurrentOrder = isInCurrentOrder,
+            modifier = modifier
+        )
+        ViewMode.LIST -> ProductListCard(
+            productData = productData,
+            onClickProductCard = onClickProductCard,
+            isInCurrentOrder = isInCurrentOrder,
+            modifier = modifier
+        )
+    }
+}
 
-    // Verifica se a imagem já foi carregada antes
+/**
+ * Layout para visualização em GRID (2 colunas)
+ */
+@Composable
+private fun ProductGridCard(
+    productData: ProductDataPresentation,
+    onClickProductCard: () -> Unit,
+    isInCurrentOrder: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
     val wasAlreadyLoaded = remember(productData.imageUrl) {
         productData.imageUrl?.let { ImageLoadCache.isAlreadyLoaded(it) } ?: false
     }
-
-    // Se já foi carregada antes, inicia com false, senão com true
     var isImageLoading by rememberSaveable(productData.imageUrl) {
         mutableStateOf(!wasAlreadyLoaded && !productData.imageUrl.isNullOrBlank())
     }
 
-    Card(
-        onClick = onClickProductCard,
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(210.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp, hoveredElevation = 4.dp),
-        shape = RoundedCornerShape(12.dp)
+            .padding(vertical = ListMixDimension.verticalSpacingSmall)
     ) {
-        Column(
+        Card(
+            onClick = onClickProductCard,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
+                .fillMaxWidth()
+                .height(210.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+                hoveredElevation = 4.dp
+            ),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(100.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(12.dp)
             ) {
-                if (!productData.imageUrl.isNullOrBlank()) {
-                    val painter = rememberImagePainter(productData.imageUrl)
+                // Imagem do produto
+                ProductImage(
+                    imageUrl = productData.imageUrl,
+                    productName = productData.name,
+                    isImageLoading = isImageLoading,
+                    onImageLoaded = {
+                        isImageLoading = false
+                        productData.imageUrl?.let { ImageLoadCache.markAsLoaded(it) }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                )
 
-                    Image(
-                        painter = painter,
-                        contentDescription = productData.name,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Nome do produto
+                Text(
+                    text = productData.name,
+                    style = ListMixTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // PLU Code
+                Text(
+                    text = "PLU: ${productData.pluCode}",
+                    style = ListMixTypography.bodySmall,
+                    color = ListMixColors.syncGray
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Categoria
+                Text(
+                    text = productData.category,
+                    style = ListMixTypography.bodyMedium
+                )
+            }
+        }
+
+        // Ícone de carrinho
+        if (isInCurrentOrder) {
+            CartIcon(modifier = Modifier.align(Alignment.TopStart))
+        }
+    }
+}
+
+/**
+ * Layout para visualização em LISTA (1 coluna)
+ */
+@Composable
+private fun ProductListCard(
+    productData: ProductDataPresentation,
+    onClickProductCard: () -> Unit,
+    isInCurrentOrder: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    val wasAlreadyLoaded = remember(productData.imageUrl) {
+        productData.imageUrl?.let { ImageLoadCache.isAlreadyLoaded(it) } ?: false
+    }
+    var isImageLoading by rememberSaveable(productData.imageUrl) {
+        mutableStateOf(!wasAlreadyLoaded && !productData.imageUrl.isNullOrBlank())
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = ListMixDimension.verticalSpacingSmall)
+    ) {
+        Card(
+            onClick = onClickProductCard,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 2.dp,
+                hoveredElevation = 4.dp
+            ),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Imagem do produto (menor na lista)
+                ProductImage(
+                    imageUrl = productData.imageUrl,
+                    productName = productData.name,
+                    isImageLoading = isImageLoading,
+                    onImageLoaded = {
+                        isImageLoading = false
+                        productData.imageUrl?.let { ImageLoadCache.markAsLoaded(it) }
+                    },
+                    modifier = Modifier
+                        .size(96.dp)
+                )
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                // Informações do produto
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Nome do produto
+                    Text(
+                        text = productData.name,
+                        style = ListMixTypography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
 
-                    // Mostrar loading apenas se ainda estiver carregando
-                    if (isImageLoading) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(Color.LightGray.copy(alpha = 0.3f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
+                    // PLU Code
+                    Text(
+                        text = "PLU: ${productData.pluCode}",
+                        style = ListMixTypography.bodyMedium,
+                        color = ListMixColors.syncGray
+                    )
 
-                        // Remove o loading após delay e marca como carregada
-                        LaunchedEffect(productData.imageUrl) {
-                            scope.launch {
-                                delay(500)
-                                isImageLoading = false
-                                productData.imageUrl?.let {
-                                    ImageLoadCache.markAsLoaded(it)
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.NoPhotography,
-                        contentDescription = "Sem imagem disponível",
-                        tint = ListMixColors.white,
-                        modifier = Modifier.size(40.dp)
+                    // Categoria
+                    Text(
+                        text = productData.category,
+                        style = ListMixTypography.bodyMedium,
+                        color = ListMixColors.primary
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = productData.name,
-                style = ListMixTypography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Start
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = "PLU: ${productData.pluCode}",
-                style = ListMixTypography.bodySmall,
-                color = ListMixColors.syncGray
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = productData.category,
-                style = ListMixTypography.bodyMedium
-            )
+        // Ícone de carrinho
+        if (isInCurrentOrder) {
+            CartIcon(modifier = Modifier.align(Alignment.TopStart))
         }
     }
+}
+
+/**
+ * Componente reutilizável para exibir a imagem do produto
+ */
+@Composable
+private fun ProductImage(
+    imageUrl: String?,
+    productName: String,
+    isImageLoading: Boolean,
+    onImageLoaded: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!imageUrl.isNullOrBlank()) {
+            val painter = rememberImagePainter(imageUrl)
+
+            Image(
+                painter = painter,
+                contentDescription = productName,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit
+            )
+
+            // Loading indicator
+            if (isImageLoading) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color.LightGray.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+
+                LaunchedEffect(imageUrl) {
+                    scope.launch {
+                        delay(500)
+                        onImageLoaded()
+                    }
+                }
+            }
+        } else {
+            // Placeholder quando não há imagem
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.LightGray.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.NoPhotography,
+                    contentDescription = "Sem imagem disponível",
+                    tint = Color.Gray,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Componente reutilizável para o ícone de carrinho
+ */
+@Composable
+private fun CartIcon(modifier: Modifier = Modifier) {
+    Icon(
+        painter = painterResource(Res.drawable.cart),
+        contentDescription = "Produto adicionado à venda",
+        modifier = modifier
+            .size(85.dp)
+            .offset(x = (-24).dp, y = (-30).dp),
+        tint = Color.Unspecified
+    )
 }
