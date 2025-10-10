@@ -27,7 +27,7 @@ fun SendsOrderScreen(
     var searchQuery by remember { mutableStateOf("") }
     val orderViewModel: OrderViewModel = koinInject()
     val finalizedOrders by orderViewModel.finalizedOrders.collectAsState()
-
+    
     val filteredOrders = remember(searchQuery, finalizedOrders) {
         if (searchQuery.isEmpty()) {
             finalizedOrders

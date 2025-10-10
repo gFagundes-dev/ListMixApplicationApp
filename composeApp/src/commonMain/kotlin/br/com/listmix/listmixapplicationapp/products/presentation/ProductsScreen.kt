@@ -37,14 +37,17 @@ import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.List
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
 import br.com.listmix.listmixapplicationapp.products.presentation.components.ProductCardItem
 import br.com.listmix.listmixapplicationapp.products.state.ProductViewModel
+import br.com.listmix.listmixapplicationapp.order.state.OrderViewModel
 import org.koin.compose.koinInject
 
 @Composable
 fun ProductsScreen(
     onProductClick: (ProductDataPresentation) -> Unit = {},
-    productViewModel: ProductViewModel = koinInject()
+    productViewModel: ProductViewModel = koinInject(),
+    orderViewModel: OrderViewModel = koinInject()
 ) {
     val uiState by productViewModel.uiState.collectAsStateWithLifecycle()
+    val productsInActiveOrder by orderViewModel.productsInActiveOrder.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -79,7 +82,6 @@ fun ProductsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Filtros de categoria - com espaçamento simétrico
             // Filtros de categoria - com scroll horizontal
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -137,6 +139,7 @@ fun ProductsScreen(
                         // Primeiro produto da linha
                         ProductCardItem(
                             productData = productPair[0],
+                            isInCurrentOrder = productPair[0].id in productsInActiveOrder,
                             onClickProductCard = { onProductClick(productPair[0]) },
                             modifier = Modifier.weight(1f)
                         )
@@ -145,6 +148,7 @@ fun ProductsScreen(
                         if (productPair.size > 1) {
                             ProductCardItem(
                                 productData = productPair[1],
+                                isInCurrentOrder = productPair[1].id in productsInActiveOrder,
                                 onClickProductCard = { onProductClick(productPair[1]) },
                                 modifier = Modifier.weight(1f)
                             )

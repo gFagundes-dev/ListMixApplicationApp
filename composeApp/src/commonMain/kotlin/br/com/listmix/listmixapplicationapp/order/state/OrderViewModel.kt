@@ -38,6 +38,10 @@ class OrderViewModel : ViewModel(), KoinComponent {
     private val _finalizedOrders = MutableStateFlow<List<SendOrder>>(emptyList())
     val finalizedOrders: StateFlow<List<SendOrder>> = _finalizedOrders.asStateFlow()
 
+    // --- RASTREAMENTO DE PRODUTOS NO PEDIDO ATIVO ---
+    private val _productsInActiveOrder = MutableStateFlow<List<Long>>(emptyList())
+    val productsInActiveOrder: StateFlow<List<Long>> = _productsInActiveOrder.asStateFlow()
+
     // --- FONTE ÚNICA DA VERDADE PARA OS PRODUTOS DOS PEDIDOS ---
     private val orderProducts = mutableMapOf<Int, MutableList<ProductItemOrder>>()
 
@@ -92,6 +96,9 @@ class OrderViewModel : ViewModel(), KoinComponent {
             activeOrder = newOrder
         )
 
+        // Atualizar produtos do pedido ativo
+        updateActiveOrderProducts()
+
         return newOrder.id
     }
 
@@ -104,6 +111,9 @@ class OrderViewModel : ViewModel(), KoinComponent {
             orders = updatedOrders,
             activeOrder = activeOrder
         )
+
+        // Atualizar produtos do pedido ativo
+        updateActiveOrderProducts()
     }
 
     fun deleteOrder(orderId: Int) {
@@ -115,6 +125,9 @@ class OrderViewModel : ViewModel(), KoinComponent {
         )
         // Remove os produtos associados a este pedido do nosso mapa
         orderProducts.remove(orderId)
+
+        // Atualizar produtos do pedido ativo
+        updateActiveOrderProducts()
     }
 
     fun hasActiveOrder(): Boolean {
@@ -153,6 +166,11 @@ class OrderViewModel : ViewModel(), KoinComponent {
         }
         orderProducts[orderId] = currentProducts
 
+        // Atualizar o StateFlow de produtos no pedido ativo
+        if (orderId == getActiveOrderId()) {
+            updateActiveOrderProducts()
+        }
+
         if (_detailsUiState.value.orderId == orderId) {
             _detailsUiState.value = _detailsUiState.value.copy(products = currentProducts.toList())
         }
@@ -162,6 +180,12 @@ class OrderViewModel : ViewModel(), KoinComponent {
         val currentProducts = orderProducts[orderId] ?: return
         currentProducts.removeAll { it.productOrder.id == productId }
         orderProducts[orderId] = currentProducts
+
+        // Atualizar o StateFlow de produtos no pedido ativo
+        if (orderId == getActiveOrderId()) {
+            updateActiveOrderProducts()
+        }
+
         _detailsUiState.value = _detailsUiState.value.copy(products = currentProducts.toList())
     }
 
@@ -173,7 +197,7 @@ class OrderViewModel : ViewModel(), KoinComponent {
         return orderProducts[orderId]?.sumOf { it.quantity } ?: 0
     }
 
-    // --- MÉTODOS PARA A TELA DE DETALHES ---
+    // --- TODO: MÉTODOS PARA A TELA DE DETALHES ---
 
     fun initializeDetails(orderId: Int) {
         val products = orderProducts[orderId] ?: emptyList()
@@ -204,8 +228,19 @@ class OrderViewModel : ViewModel(), KoinComponent {
         return orderProducts[orderId]?.toList() ?: emptyList()
     }
 
-        fun getAllOrdersWithProducts(): Map<Int, List<ProductItemOrder>> {
+    fun getAllOrdersWithProducts(): Map<Int, List<ProductItemOrder>> {
         return orderProducts.mapValues { it.value.toList() }
+    }
+
+    // --- TODO: MÉTODO PRIVADO PARA ATUALIZAR PRODUTOS DO PEDIDO ATIVO ---
+    private fun updateActiveOrderProducts() {
+        val activeOrderId = getActiveOrderId()
+        if (activeOrderId != null) {
+            val products = orderProducts[activeOrderId] ?: emptyList()
+            _productsInActiveOrder.value = products.map { it.productOrder.id }
+        } else {
+            _productsInActiveOrder.value = emptyList()
+        }
     }
 
     // Função para finalizar um pedido
@@ -213,7 +248,6 @@ class OrderViewModel : ViewModel(), KoinComponent {
         val order = _uiState.value.orders.find { it.id == orderId } ?: return
         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
 
-        // ← ADICIONE ISTO: capture os produtos ANTES de remover
         val orderProductsList = getProductsInOrder(orderId)
 
         // Criar o pedido finalizado
@@ -224,7 +258,7 @@ class OrderViewModel : ViewModel(), KoinComponent {
             productCount = getTotalProductsInOrder(orderId),
             itemCount = getTotalItemsInOrder(orderId),
             isFinalized = true,
-            products = orderProductsList  // ← PASSE OS PRODUTOS AQUI
+            products = orderProductsList
         )
 
         // Adicionar à lista de pedidos finalizados
@@ -237,11 +271,12 @@ class OrderViewModel : ViewModel(), KoinComponent {
             activeOrder = if (_uiState.value.activeOrder?.id == orderId) null else _uiState.value.activeOrder
         )
 
-        // Remover os produtos associados ao pedido
-        orderProducts.remove(orderId)
+        orderProducts.remove(orderId)  // Remover os produtos associados ao pedido
+
+        updateActiveOrderProducts() // Limpar os produtos rastreados
     }
 
-    // --- Gerando o PDF ---
+    // --- TODO: Gerando o PDF ---
     fun generateAndShowPDF(orderId: Int) {
         viewModelScope.launch {
             try {
