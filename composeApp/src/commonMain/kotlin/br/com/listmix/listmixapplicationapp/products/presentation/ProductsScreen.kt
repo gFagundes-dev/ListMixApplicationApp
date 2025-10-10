@@ -13,11 +13,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,10 +43,11 @@ import br.com.listmix.listmixapplicationapp.core.presentation.components.searchb
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixColors
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixDimension
 import br.com.listmix.listmixapplicationapp.core.presentation.components.ui.ListMixTypography
+import br.com.listmix.listmixapplicationapp.order.state.OrderViewModel
 import br.com.listmix.listmixapplicationapp.products.data.ProductDataPresentation
+import br.com.listmix.listmixapplicationapp.products.enums.ViewMode
 import br.com.listmix.listmixapplicationapp.products.presentation.components.ProductCardItem
 import br.com.listmix.listmixapplicationapp.products.state.ProductViewModel
-import br.com.listmix.listmixapplicationapp.order.state.OrderViewModel
 import org.koin.compose.koinInject
 
 @Composable
@@ -48,6 +58,7 @@ fun ProductsScreen(
 ) {
     val uiState by productViewModel.uiState.collectAsStateWithLifecycle()
     val productsInActiveOrder by orderViewModel.productsInActiveOrder.collectAsStateWithLifecycle()
+    val viewMode by productViewModel.viewMode.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -62,11 +73,69 @@ fun ProductsScreen(
                     vertical = ListMixDimension.verticalSpacingSmall
                 )
         ) {
-            Text(
-                text = "Produtos",
-                style = ListMixTypography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            // Linha com título e botões de visualização
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Produtos",
+                    style = ListMixTypography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Botões de alternância de visualização
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = { productViewModel.toggleViewMode(ViewMode.LIST) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(
+                                color = if (viewMode == ViewMode.LIST)
+                                    ListMixColors.primary.copy(alpha = 0.1f)
+                                else
+                                    Color.Transparent,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ViewList,
+                            contentDescription = "Visualização em lista",
+                            tint = if (viewMode == ViewMode.LIST)
+                                ListMixColors.primary
+                            else
+                                Color.Gray,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = { productViewModel.toggleViewMode(ViewMode.GRID) },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .background(
+                                color = if (viewMode == ViewMode.GRID)
+                                    ListMixColors.primary.copy(alpha = 0.1f)
+                                else
+                                    Color.Transparent,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GridView,
+                            contentDescription = "Visualização em grade",
+                            tint = if (viewMode == ViewMode.GRID)
+                                ListMixColors.primary
+                            else
+                                Color.Gray,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -86,7 +155,7 @@ fun ProductsScreen(
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp) // pequeno padding para não cortar nas bordas
+                contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
                 items(uiState.categories) { category ->
                     FilterButton(
@@ -107,7 +176,7 @@ fun ProductsScreen(
             )
         }
 
-        // Lista de produtos em duas colunas
+        // Lista de produtos - modo adaptativo
         if (uiState.isLoading) {
             Box(
                 modifier = Modifier
@@ -118,43 +187,59 @@ fun ProductsScreen(
                 CircularProgressIndicator()
             }
         } else {
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    horizontal = ListMixDimension.horizontalScreenPadding,
-                    vertical = 8.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f)
-            ) {
-                // Agrupamos os produtos em pares para criar duas colunas
-                val productPairs = uiState.filteredProducts.chunked(2)
-
-                items(productPairs) { productPair ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            when (viewMode) {
+                ViewMode.GRID -> {
+                    // Visualização em grade (2 colunas)
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(
+                            horizontal = ListMixDimension.horizontalScreenPadding,
+                            vertical = 8.dp
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f)
                     ) {
-                        // Primeiro produto da linha
-                        ProductCardItem(
-                            productData = productPair[0],
-                            isInCurrentOrder = productPair[0].id in productsInActiveOrder,
-                            onClickProductCard = { onProductClick(productPair[0]) },
-                            modifier = Modifier.weight(1f)
-                        )
-
-                        // Segundo produto da linha (se existir)
-                        if (productPair.size > 1) {
+                        items(
+                            items = uiState.filteredProducts,
+                            key = { it.id }
+                        ) { product ->
                             ProductCardItem(
-                                productData = productPair[1],
-                                isInCurrentOrder = productPair[1].id in productsInActiveOrder,
-                                onClickProductCard = { onProductClick(productPair[1]) },
-                                modifier = Modifier.weight(1f)
+                                productData = product,
+                                isInCurrentOrder = product.id in productsInActiveOrder,
+                                onClickProductCard = { onProductClick(product) },
+                                viewMode = viewMode, // ✅ Passa o viewMode
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        } else {
-                            // Espaço vazio se houver número ímpar de produtos
-                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                ViewMode.LIST -> {
+                    // Visualização em lista (1 coluna)
+                    LazyColumn(
+                        contentPadding = PaddingValues(
+                            horizontal = ListMixDimension.horizontalScreenPadding,
+                            vertical = 8.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f)
+                    ) {
+                        items(
+                            items = uiState.filteredProducts,
+                            key = { it.id }
+                        ) { product ->
+                            ProductCardItem(
+                                productData = product,
+                                isInCurrentOrder = product.id in productsInActiveOrder,
+                                onClickProductCard = { onProductClick(product) },
+                                viewMode = viewMode, // ✅ Passa o viewMode
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

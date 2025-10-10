@@ -32,8 +32,9 @@ val commonModule = module {
     
     // Repositories
     single { RepositorySettings() }
-    single { RepositoryProducts(get()) } // Agora recebe ApiService
+    single { RepositoryProducts(get()) } // ✅ Agora recebe ApiService
     single { OrderViewModel() }
+    single { ProductViewModel(get()) } // ✅ Mantém o estado entre navegações
 
     single { getPDFGenerator() }
     singleOf(::OrderPDFService)
@@ -41,7 +42,7 @@ val commonModule = module {
 
 val viewModelModule = module {
     viewModelOf(::SettingsViewModel)
-    viewModelOf(::ProductViewModel)
+    //viewModelOf(::ProductViewModel)
     viewModelOf(::ProductOrderViewModel)
     viewModelOf(::HomeViewModel)
     //viewModelOf(::OrderViewModel)

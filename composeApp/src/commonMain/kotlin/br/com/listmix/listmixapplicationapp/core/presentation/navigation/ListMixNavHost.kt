@@ -57,7 +57,7 @@ fun ListMixNavHost(
                 pluCode = route.productPluCode,
                 imageUrl = route.imageUrl
             )
-            
+
             ProductsOrderScreen(
                 product = product,
                 onBackClick = {
